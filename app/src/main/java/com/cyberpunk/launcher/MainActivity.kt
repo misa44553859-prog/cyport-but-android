@@ -2,25 +2,26 @@ package com.cyberpunk.launcher
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
 import android.view.animation.AnimationSet
 import android.view.animation.TranslateAnimation
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var prefs: Prefs
     private lateinit var statusText: TextView
     private lateinit var emptyHint: TextView
     private lateinit var playButton: Button
@@ -35,7 +36,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        prefs = Prefs(this)
 
         statusText = findViewById(R.id.status_text)
         emptyHint = findViewById(R.id.empty_hint)
@@ -48,14 +48,14 @@ class MainActivity : AppCompatActivity() {
         adapter = GameAdapter(
             emptyList(),
             onOpen = { openDetails(it) },
-            onPlay = { onPlayClicked(it) }
+            onPlay = { onPlayClicked() }
         )
         grid.adapter = adapter
 
-        playButton.setOnClickListener { onPlayClicked(games.firstOrNull()) }
-        findViewById<Button>(R.id.settings_button).setOnClickListener { showSettingsDialog() }
+        playButton.setOnClickListener { onPlayClicked() }
         findViewById<Button>(R.id.rescan_button).setOnClickListener { scan() }
         findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
+        findViewById<Button>(R.id.setup_button).setOnClickListener { showSetupDialog() }
 
         startGlitch()
         refresh()
@@ -91,27 +91,13 @@ class MainActivity : AppCompatActivity() {
         yellow.startAnimation(jitter)
     }
 
-    private fun renderChips() {
-        val gamesChip = findViewById<TextView>(R.id.chip_games)
-        val machlatorChip = findViewById<TextView>(R.id.chip_machlator)
-        val winlatorChip = findViewById<TextView>(R.id.chip_winlator)
-        gamesChip.text = getString(R.string.chip_games, games.size)
-        val machlator = EmulatorDetector.findMachlator(this)
-        machlatorChip.text = if (machlator != null) getString(R.string.chip_machlator_ok)
-        else getString(R.string.chip_machlator_no)
-        machlatorChip.setTextColor(getColor(if (machlator != null) R.color.neon_cyan else R.color.text_dim))
-        val winlator = GameLauncher.resolveWinlator(this, prefs)
-        winlatorChip.text = if (winlator != null) getString(R.string.chip_winlator_ok)
-        else getString(R.string.chip_winlator_no)
-        winlatorChip.setTextColor(getColor(if (winlator != null) R.color.neon_yellow else R.color.text_dim))
-    }
-
     private fun refresh() {
         if (StorageAccess.has(this)) {
             scan()
         } else {
             statusText.text = getString(R.string.status_no_storage)
         }
+        renderChips()
     }
 
     private fun scan() {
@@ -136,47 +122,74 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openDetails(game: GameEntry) {
-        val intent = Intent(this, DetailsActivity::class.java)
-            .putExtra("path", game.id)
-        startActivity(intent)
+    private fun renderChips() {
+        val gamesChip = findViewById<TextView>(R.id.chip_games)
+        val machlatorChip = findViewById<TextView>(R.id.chip_machlator)
+        gamesChip.text = getString(R.string.chip_games, games.size)
+        val machlator = EmulatorDetector.findMachlator(this)
+        machlatorChip.text = if (machlator != null) getString(R.string.chip_machlator_ok)
+        else getString(R.string.chip_machlator_no)
+        machlatorChip.setTextColor(getColor(if (machlator != null) R.color.neon_cyan else R.color.text_dim))
+        findViewById<View>(R.id.chip_winlator).visibility = View.GONE
     }
 
-    private fun onPlayClicked(game: GameEntry?) {
+    private fun openDetails(game: GameEntry) {
+        startActivity(Intent(this, DetailsActivity::class.java).putExtra("path", game.id))
+    }
+
+    private fun onPlayClicked() {
         if (!StorageAccess.has(this)) {
             ToastCompat.show(this, getString(R.string.toast_need_storage))
             requestStorageAccess()
             return
         }
-        when (GameLauncher.launch(this, prefs, game)) {
+        when (GameLauncher.launch(this, games.firstOrNull())) {
             LaunchResult.Launched -> maybeDeviceWarning()
             LaunchResult.NoStorage -> {
                 ToastCompat.show(this, getString(R.string.toast_need_storage))
                 requestStorageAccess()
             }
-            LaunchResult.NoEngine -> showEngineMissingDialog()
+            LaunchResult.NoEngine -> showMachlatorMissingDialog()
             LaunchResult.Failed -> ToastCompat.show(this, getString(R.string.toast_launch_failed))
         }
     }
 
-    private fun showEngineMissingDialog() {
+    private fun showMachlatorMissingDialog() {
         AlertDialog.Builder(this, R.style.DialogCyberpunk)
-            .setTitle(R.string.missing_title)
-            .setMessage(R.string.missing_any_message)
+            .setTitle(R.string.machlator_missing_title)
+            .setMessage(R.string.machlator_missing_message)
             .setPositiveButton(R.string.missing_download_github) { _, _ ->
                 try {
                     startActivity(
-                        Intent(
-                            Intent.ACTION_VIEW,
-                            android.net.Uri.parse(UpdateCheck.MACHLATOR_RELEASES_URL)
-                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        Intent(Intent.ACTION_VIEW, Uri.parse(UpdateCheck.MACHLATOR_RELEASES_URL))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 } catch (_: Exception) {
                     ToastCompat.show(this, getString(R.string.toast_no_browser))
                 }
             }
-            .setNeutralButton(R.string.missing_download_play) { _, _ ->
-                EmulatorDetector.openPlayStore(this, "com.bruteforce.winlator")
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showSetupDialog() {
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.setup_title)
+            .setMessage(R.string.setup_message)
+            .setPositiveButton(R.string.setup_open_machlator) { _, _ ->
+                val machlator = EmulatorDetector.findMachlator(this)
+                if (machlator == null) {
+                    showMachlatorMissingDialog()
+                } else {
+                    try {
+                        startActivity(
+                            packageManager.getLaunchIntentForPackage(machlator.packageName)
+                                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    } catch (_: Exception) {
+                        ToastCompat.show(this, getString(R.string.toast_launch_failed))
+                    }
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
@@ -184,43 +197,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun maybeCheckUpdates() {
         if (updateDialogShown) return
-        val checks = mutableListOf<Pair<String, String?>>()
-        val machlator = EmulatorDetector.findMachlator(this)
-        if (machlator != null) {
-            checks.add("machlator" to WinlatorUpdate.installedVersion(this, machlator.packageName))
-        }
-        val winlatorPkg = prefs.emulatorPackage
-        if (EmulatorDetector.isInstalled(this, winlatorPkg)) {
-            checks.add("winlator" to WinlatorUpdate.installedVersion(this, winlatorPkg))
-        }
-        if (checks.isEmpty()) return
+        val machlator = EmulatorDetector.findMachlator(this) ?: return
+        val installed = UpdateCheck.installedVersion(this, machlator.packageName) ?: return
         scanExecutor.execute {
-            for ((which, current) in checks) {
-                val repo = if (which == "machlator") UpdateCheck.MACHLATOR_REPO else UpdateCheck.WINLATOR_REPO
-                val latest = UpdateCheck.fetchLatestVersion(repo) ?: continue
-                val installed = current ?: continue
-                if (!UpdateCheck.isOlder(installed, latest)) continue
-                runOnUiThread {
-                    if (updateDialogShown || isFinishing || isDestroyed) return@runOnUiThread
-                    updateDialogShown = true
-                    val url = UpdateCheck.releasesUrl(repo)
-                    AlertDialog.Builder(this, R.style.DialogCyberpunk)
-                        .setTitle(getString(R.string.update_title_generic, which.replaceFirstChar { it.uppercase() }))
-                        .setMessage(getString(R.string.update_message_generic, installed, latest))
-                        .setPositiveButton(R.string.update_download) { _, _ ->
-                            try {
-                                startActivity(
-                                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            } catch (_: Exception) {
-                                ToastCompat.show(this, getString(R.string.toast_no_browser))
-                            }
+            val latest = UpdateCheck.fetchLatestVersion(UpdateCheck.MACHLATOR_REPO) ?: return@execute
+            if (!UpdateCheck.isOlder(installed, latest)) return@execute
+            runOnUiThread {
+                if (updateDialogShown || isFinishing || isDestroyed) return@runOnUiThread
+                updateDialogShown = true
+                AlertDialog.Builder(this, R.style.DialogCyberpunk)
+                    .setTitle(getString(R.string.update_title_generic, "Machlator"))
+                    .setMessage(getString(R.string.update_message_generic, installed, latest))
+                    .setPositiveButton(R.string.update_download) { _, _ ->
+                        try {
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(UpdateCheck.MACHLATOR_RELEASES_URL))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: Exception) {
+                            ToastCompat.show(this, getString(R.string.toast_no_browser))
                         }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
-                }
-                break
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
             }
         }
     }
@@ -250,14 +249,14 @@ class MainActivity : AppCompatActivity() {
             try {
                 startActivity(
                     Intent(
-                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        android.net.Uri.parse("package:$packageName")
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:$packageName")
                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             } catch (_: Exception) {
                 try {
                     startActivity(
-                        Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 } catch (_: Exception) {
@@ -265,7 +264,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         } else {
-            androidx.core.app.ActivityCompat.requestPermissions(
+            ActivityCompat.requestPermissions(
                 this,
                 arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
                 REQUEST_STORAGE
@@ -279,58 +278,6 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.license_text)
             .setPositiveButton(R.string.cancel, null)
             .show()
-    }
-
-    private fun showSettingsDialog() {
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 0)
-        }
-
-        val packageInput = makeInput(container, getString(R.string.hint_package), prefs.emulatorPackage)
-        val activityInput = makeInput(container, getString(R.string.hint_activity), prefs.emulatorActivity)
-        val containerInput = makeInput(
-            container,
-            getString(R.string.hint_container),
-            if (prefs.containerId >= 0) prefs.containerId.toString() else "-1"
-        )
-        val driveInput = makeInput(container, getString(R.string.hint_drive), prefs.driveLetter)
-        val engineInput = makeInput(container, getString(R.string.hint_engine), prefs.engine)
-        val exeInput = makeInput(container, getString(R.string.hint_exe), prefs.exePath)
-        val extrasInput = makeInput(container, getString(R.string.hint_extras), prefs.customExtras)
-
-        val gamepadBox = android.widget.CheckBox(this).apply {
-            text = getString(R.string.hint_gamepad)
-            isChecked = prefs.virtualGamepad
-            setPadding(0, 16, 0, 0)
-        }
-        container.addView(gamepadBox)
-
-        AlertDialog.Builder(this, R.style.DialogCyberpunk)
-            .setTitle(R.string.settings_title)
-            .setView(container)
-            .setPositiveButton(R.string.save) { _, _ ->
-                prefs.emulatorPackage = packageInput.text.toString().trim()
-                prefs.emulatorActivity = activityInput.text.toString().trim()
-                prefs.containerId = containerInput.text.toString().trim().toIntOrNull() ?: -1
-                prefs.driveLetter = driveInput.text.toString().trim().ifEmpty { "D" }
-                prefs.engine = engineInput.text.toString().trim().lowercase()
-                    .takeIf { it == "auto" || it == "machlator" || it == "winlator" } ?: "auto"
-                prefs.exePath = exeInput.text.toString().trim()
-                prefs.customExtras = extrasInput.text.toString().trim()
-                prefs.virtualGamepad = gamepadBox.isChecked
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
-    }
-
-    private fun makeInput(parent: android.widget.LinearLayout, hint: String, value: String): android.widget.EditText {
-        val input = android.widget.EditText(this)
-        input.hint = hint
-        input.setText(value)
-        input.setSingleLine(true)
-        parent.addView(input)
-        return input
     }
 
     companion object {

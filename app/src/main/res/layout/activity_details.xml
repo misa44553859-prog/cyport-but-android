@@ -42,43 +42,6 @@
         android:textColor="@color/text_dim"
         android:textSize="12sp" />
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="@string/detail_engine"
-        android:textColor="@color/white"
-        android:textSize="14sp" />
-
-    <RadioGroup
-        android:id="@+id/engine_group"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical">
-
-        <RadioButton
-            android:id="@+id/engine_auto"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/engine_auto_label"
-            android:textColor="@color/white" />
-
-        <RadioButton
-            android:id="@+id/engine_machlator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/engine_machlator_label"
-            android:textColor="@color/white" />
-
-        <RadioButton
-            android:id="@+id/engine_winlator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/engine_winlator_label"
-            android:textColor="@color/white" />
-    </RadioGroup>
-
     <View
         android:layout_width="0dp"
         android:layout_height="0dp"

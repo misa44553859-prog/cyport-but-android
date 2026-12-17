@@ -6,8 +6,6 @@ import java.io.File
 
 object GameFinder {
 
-    private val WINDOWS_EXE = listOf("bin/x64/Cyberpunk2077.exe", "Cyberpunk2077.exe")
-
     fun roots(context: Context): List<File> = listOf(
         File(Environment.getExternalStorageDirectory(), "games"),
         File(Environment.getExternalStorageDirectory(), "Download/games"),
@@ -47,24 +45,6 @@ object GameFinder {
                         root = root
                     )
                     out.putIfAbsent(entry.id, entry)
-                    continue
-                }
-            }
-            for (rel in WINDOWS_EXE) {
-                val exe = File(child, rel)
-                if (exe.isFile) {
-                    val title = when (rel) {
-                        "bin/x64/Cyberpunk2077.exe" -> child.name
-                        else -> child.name.ifEmpty { "Cyberpunk 2077" }
-                    }
-                    val entry = GameEntry(
-                        title = title,
-                        type = GameType.WINDOWS,
-                        launchFile = exe,
-                        bundle = null,
-                        root = root
-                    )
-                    out.putIfAbsent(entry.id, entry)
                 }
             }
             scan(child, depth + 1, root, out)
@@ -76,12 +56,6 @@ object GameFinder {
         val candidates = dir.listFiles() ?: return null
         return candidates.firstOrNull { it.isFile && it.canExecute() && !it.name.endsWith(".dylib") }
             ?: candidates.firstOrNull { it.isFile }
-    }
-
-    fun windowsPath(entry: GameEntry, driveLetter: String): String {
-        val exe = entry.launchFile ?: return ""
-        val relative = exe.absolutePath.removePrefix(entry.root.absolutePath).trimStart('/')
-        return "${driveLetter.uppercase().trim()}:\\${relative.replace('/', '\\')}"
     }
 
     fun folderSize(dir: File): Long {

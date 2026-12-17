@@ -6,7 +6,7 @@
     <string name="title_library">GAME LIBRARY</string>
     <string name="rescan">ПЕРЕСКАНИРОВАТЬ</string>
     <string name="back">НАЗАД</string>
-    <string name="library_empty">Игры не найдены.\n\nСкопируй игру на телефон:\n• Windows-версия → папка games/ (запуск через Winlator)\n• macOS-версия (.app) → папка games/ (запуск через Machlator)\n\nИли скачай Mac-сборку прямо в Machlator через встроенный вход в GOG/Steam.</string>
+    <string name="library_empty">Mac-игры не найдены.\n\nЛучший путь: открой Machlator → Stores → GOG → войди в аккаунт → скачай Mac-сборку Cyberpunk 2077.\n\nИли положи .app-сборку игры в папку games на телефоне — она появится здесь.</string>
     <string name="detail_engine">Движок запуска для этой игры</string>
     <string name="engine_auto_label">Авто (по типу файлов)</string>
     <string name="engine_machlator_label">Machlator — macOS-версия (нативно, Snapdragon)</string>
@@ -17,15 +17,18 @@
     <string name="size_unknown">размер неизвестен</string>
     <string name="chip_machlator_ok">Machlator ✓</string>
     <string name="chip_machlator_no">Machlator ✗</string>
-    <string name="chip_winlator_ok">Winlator ✓</string>
-    <string name="chip_winlator_no">Winlator ✗</string>
+    
+    
     <string name="chip_games">Игр: %1$d</string>
     <string name="status_games_found">Найдено игр: %1$d</string>
     <string name="play">PLAY</string>
     <string name="settings">НАСТРОЙКИ</string>
-    <string name="save">Сохранить</string>
+    <string name="setup_button">НАСТРОИТЬ</string>
+    <string name="save_unused">Сохранить</string>
     <string name="cancel">Отмена</string>
-    <string name="settings_title">Настройки запуска</string>
+    <string name="setup_message">Шаги:\n\n1. Установи Machlator (github.com/K1rAQu/Machlator) — он и запускает игры, лаунчер — обложка.\n2. В Machlator дай «Все файлы».\n3. Stores → GOG → войди в свой аккаунт → скачай Mac-сборку CP2077.\n4. Жми PLAY здесь — откроется Machlator с игрой.\n\nТребования: Snapdragon с Adreno 7xx/8xx, лучше 12 ГБ ОЗУ.</string>
+    <string name="setup_open_machlator">Открыть Machlator</string>
+    <string name="setup_title">Как начать играть</string>
     <string name="hint_package">Пакет эмулятора (напр. com.bruteforce.winlator)</string>
     <string name="hint_activity">Активити эмулятора (com.winlator.MainActivity)</string>
     <string name="hint_container">ID контейнера Winlator (-1 — не передавать)</string>
@@ -39,7 +42,7 @@
     <string name="status_scanning">Ищу игру в папке games…</string>
     <string name="status_no_storage">Нет доступа к файлам: нажми PLAY и выдай «Доступ ко всем файлам».</string>
     <string name="status_game_found">Игра найдена: %1$s (тач-управление: включено, если поддерживается Winlator)</string>
-    <string name="status_game_missing">Игра не найдена. Скопируй файлы игры с ПК в папку games на телефоне (или Download/games).</string>
+    <string name="status_game_missing">Mac-игры не найдены. Варианты: 1) внутри Machlator — Stores → GOG → скачай Mac-сборку CP2077 (рекомендуется); 2) скопируй .app игры с Mac-ПК в папку games на телефоне. Windows-.exe лаунчер больше не запускает.</string>
     <string name="toast_need_storage">Сначала выдай доступ ко всем файлам — лаунчер ищет игру в папке games.</string>
     <string name="toast_storage_failed">Не удалось открыть настройки доступа к файлам. Выдай их вручную: Настройки → Приложения → CP2077 Launcher.</string>
     <string name="toast_no_emulator">Winlator не найден.</string>
@@ -55,10 +58,10 @@
     <string name="update_download">Открыть GitHub</string>
     <string name="toast_no_browser">Не найден браузер для открытия ссылки.</string>
     <string name="machlator_missing_title">Machlator не установлен</string>
-    <string name="machlator_missing_message">Для macOS-версии игры нужен Machlator (github.com/K1rAQu/Machlator). Он запускает Mac-сборки игр на Snapdragon нативно, без Wine. Твои файлы игры должны быть macOS-версии (.app или .dmg), а не Windows.\n\nОткрыть страницу релизов?</string>
+    <string name="machlator_missing_message">Лаунчер работает поверх Machlator (github.com/K1rAQu/Machlator) — он сам запускает игры и тач-управление, без Wine. Для CP2077: установи Machlator, внутри — Stores → GOG → войди в аккаунт → скачай Mac-сборку игры.\n\nОткрыть страницу релизов Machlator?</string>
     <string name="status_engine_auto">Режим: Авто (Machlator: %1$s · Winlator: %2$s)</string>
     <string name="status_engine_machlator">Режим: Machlator (macOS-игры, Snapdragon)</string>
-    <string name="status_engine_winlator">Режим: Winlator (Windows-игры, Wine)</string>
+    
     <string name="engine_none">не найден</string>
     <string name="status_mac_game_found">Mac-игра найдена: %1$s (добавь её в Machlator через «+», если ещё не добавлена)</string>
     <string name="hint_engine">Движок: auto / machlator / winlator</string>

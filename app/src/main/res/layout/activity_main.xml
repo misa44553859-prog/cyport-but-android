@@ -144,14 +144,14 @@
             android:textStyle="bold" />
 
         <Button
-            android:id="@+id/settings_button"
+            android:id="@+id/setup_button"
             android:layout_width="0dp"
             android:layout_height="56dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:background="@drawable/bg_settings_button"
-            android:letterSpacing="0.2"
-            android:text="@string/settings"
+            android:letterSpacing="0.1"
+            android:text="@string/setup_button"
             android:textColor="@color/neon_cyan"
             android:textSize="13sp" />
     </LinearLayout>
