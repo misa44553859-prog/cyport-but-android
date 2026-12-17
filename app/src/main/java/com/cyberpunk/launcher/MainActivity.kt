@@ -41,6 +41,7 @@ class MainActivity : AppCompatActivity() {
 
         playButton.setOnClickListener { launchGame() }
         settingsButton.setOnClickListener { showSettingsDialog() }
+        findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
 
         refreshStatus()
     }
@@ -272,6 +273,14 @@ class MainActivity : AppCompatActivity() {
                 refreshStatus()
             }
             .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showLicenseDialog() {
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.license_title)
+            .setMessage(R.string.license_text)
+            .setPositiveButton(R.string.cancel, null)
             .show()
     }
 

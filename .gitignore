@@ -1,11 +1,29 @@
+# Gradle
+.gradle/
+build/
+/app/build/
+local.properties
+
+# Android Studio / IntelliJ
 *.iml
-.gradle
-/local.properties
-/.idea
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing keys — NEVER commit these
 release.keystore
+*.jks
+*.keystore
 keystore.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Game files (user adds their own licensed copy)
+games/*
+!games/README.txt
+
+# Logs
+*.log
