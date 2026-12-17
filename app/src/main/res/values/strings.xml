@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CP2077 Launcher</string>
+    <string name="title_game">CYBERPUNK 2077</string>
+    <string name="title_sub">MOBILE LAUNCHER</string>
+    <string name="play">PLAY</string>
+    <string name="settings">НАСТРОЙКИ</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+    <string name="settings_title">Настройки запуска</string>
+    <string name="hint_package">Пакет эмулятора (напр. com.bruteforce.winlator)</string>
+    <string name="hint_activity">Активити эмулятора (com.winlator.MainActivity)</string>
+    <string name="hint_container">ID контейнера Winlator (-1 — не передавать)</string>
+    <string name="hint_exe">Путь к игре в контейнере (C:\\GOG Games\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe)</string>
+    <string name="status_ready">Готов к запуску: %1$s</string>
+    <string name="status_detected">Найдены эмуляторы: %1$s. Укажи нужный в настройках.</string>
+    <string name="status_missing">Winlator не найден. Установи Winlator, затем перенеси файлы игры (твоя лицензионная копия с ПК) в память телефона и укажи путь в настройках.</string>
+    <string name="toast_no_emulator">Эмулятор не найден. Открываю страницу Winlator.</string>
+    <string name="toast_launch_failed">Не удалось запустить эмулятор. Проверь настройки.</string>
+    <string name="disclaimer">Приложение — только оболочка запуска. Файлы игры и Windows-компоненты не входят в состав: используй свою лицензионную копию игры и встроенный Wine-контейнер Winlator. Игра не оптимизирована под мобильные устройства — стабильная работа не гарантируется.</string>
+</resources>
