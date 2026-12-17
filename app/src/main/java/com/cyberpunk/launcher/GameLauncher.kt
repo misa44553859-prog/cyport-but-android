@@ -17,6 +17,11 @@ object GameLauncher {
 
         val machlator = EmulatorDetector.findMachlator(context) ?: return LaunchResult.NoEngine
 
+        runCatching {
+            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+            java.lang.Runtime.getRuntime().gc()
+        }
+
         return try {
             context.startActivity(
                 context.packageManager.getLaunchIntentForPackage(machlator.packageName)

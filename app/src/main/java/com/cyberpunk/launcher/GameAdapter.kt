@@ -5,20 +5,19 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 
 class GameAdapter(
-    private var games: List<GameEntry>,
+
     private val prefs: Prefs,
     private val onOpen: (GameEntry) -> Unit,
     private val onPlay: (GameEntry) -> Unit,
     private val onLongPress: (GameEntry) -> Unit
-) : RecyclerView.Adapter<GameAdapter.Holder>() {
+) : ListAdapter<GameEntry, GameAdapter.Holder>(DIFF) {
 
-    fun submit(list: List<GameEntry>) {
-        games = list
-        notifyDataSetChanged()
-    }
+    fun submit(list: List<GameEntry>) = submitList(list)
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.game_title)
@@ -35,10 +34,8 @@ class GameAdapter(
         return Holder(view)
     }
 
-    override fun getItemCount(): Int = games.size
-
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        val game = games[position]
+        val game = getItem(position)
         val ctx = holder.itemView.context
         holder.title.text = game.title
         holder.path.text = game.id
@@ -82,4 +79,9 @@ class GameAdapter(
         bytes >= 1L shl 10 -> String.format("%.0f КБ", bytes / 1024.0)
         else -> "$bytes Б"
     }
+}
+
+private val DIFF = object : DiffUtil.ItemCallback<GameEntry>() {
+    override fun areItemsTheSame(oldItem: GameEntry, newItem: GameEntry) = oldItem.id == newItem.id
+    override fun areContentsTheSame(oldItem: GameEntry, newItem: GameEntry) = oldItem == newItem
 }

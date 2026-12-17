@@ -49,7 +49,6 @@ class MainActivity : AppCompatActivity() {
         grid.layoutAnimation =
             android.view.animation.AnimationUtils.loadLayoutAnimation(this, R.anim.grid_appear)
         adapter = GameAdapter(
-            emptyList(),
             prefs,
             onOpen = { openDetails(it) },
             onPlay = { onPlayClicked(it) },
@@ -63,6 +62,9 @@ class MainActivity : AppCompatActivity() {
             onPlayClicked(target)
         }
         findViewById<Button>(R.id.rescan_button).setOnClickListener { scan(force = true) }
+        findViewById<Button>(R.id.perf_entry_button).setOnClickListener {
+            startActivity(android.content.Intent(this, PerformanceActivity::class.java))
+        }
         findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
         findViewById<Button>(R.id.setup_button).setOnClickListener { showSetupDialog() }
         findViewById<TextView>(R.id.chip_machlator).setOnClickListener { openSettings() }

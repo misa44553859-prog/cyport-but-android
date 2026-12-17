@@ -149,6 +149,17 @@
                 android:visibility="gone" />
 
             <Button
+                android:id="@+id/perf_entry_button"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_settings_button"
+                android:letterSpacing="0.2"
+                android:text="@string/perf_entry"
+                android:textColor="@color/neon_yellow"
+                android:textSize="13sp" />
+
+            <Button
                 android:id="@+id/rescan_button"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
