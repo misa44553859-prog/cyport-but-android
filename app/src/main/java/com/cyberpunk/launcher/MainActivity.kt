@@ -13,17 +13,22 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var statusText: TextView
     private lateinit var playButton: Button
+
+    private val scanExecutor = Executors.newSingleThreadExecutor()
+    private var gameFound: GameFinder.Found? = null
+    private var gameScanPending = false
+    private var updateDialogShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         refreshStatus()
+        maybeCheckWinlatorVersion()
     }
 
     private fun hasStorageAccess(): Boolean =
@@ -69,19 +75,36 @@ class MainActivity : AppCompatActivity() {
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     )
                 } catch (_: Exception) {
-                    Toast.makeText(this, R.string.toast_storage_failed, Toast.LENGTH_LONG).show()
+                    ToastCompat.show(this, getString(R.string.toast_storage_failed))
                 }
             }
         } else {
             ActivityCompat.requestPermissions(
                 this,
                 arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-                1
+                REQUEST_STORAGE
             )
         }
     }
 
+    private fun startGameScan() {
+        if (gameScanPending) return
+        gameScanPending = true
+        scanExecutor.execute {
+            val result = GameFinder.find(this)
+            runOnUiThread {
+                gameFound = result
+                gameScanPending = false
+                renderStatus()
+            }
+        }
+    }
+
     private fun refreshStatus() {
+        if (hasStorageAccess()) startGameScan() else renderStatus()
+    }
+
+    private fun renderStatus() {
         val installed = EmulatorDetector.installed(this)
         val configured = EmulatorDetector.isInstalled(this, prefs.emulatorPackage)
         val emulator = when {
@@ -94,8 +117,9 @@ class MainActivity : AppCompatActivity() {
         }
         val game = when {
             !hasStorageAccess() -> getString(R.string.status_no_storage)
+            gameScanPending -> getString(R.string.status_scanning)
             else -> {
-                val found = GameFinder.find(this)
+                val found = gameFound
                 if (found != null) getString(R.string.status_game_found, found.exe.absolutePath)
                 else getString(R.string.status_game_missing)
             }
@@ -104,33 +128,69 @@ class MainActivity : AppCompatActivity() {
         playButton.isEnabled = configured || installed.isNotEmpty()
     }
 
-    private fun resolveExePath(): String? {
-        prefs.exePath.trim().takeIf { it.isNotEmpty() }?.let { return it }
-        val found = GameFinder.find(this) ?: return null
-        return GameFinder.windowsPath(found.exe, found.root, prefs.driveLetter)
+    private fun maybeCheckWinlatorVersion() {
+        if (updateDialogShown) return
+        val installed = EmulatorDetector.installed(this)
+        if (installed.isEmpty()) return
+        scanExecutor.execute {
+            val latest = WinlatorUpdate.fetchLatestVersion()
+            if (latest == null) return@execute
+            val packageName = if (EmulatorDetector.isInstalled(this, prefs.emulatorPackage)) {
+                prefs.emulatorPackage
+            } else {
+                installed.first().packageName
+            }
+            val current = WinlatorUpdate.installedVersion(this, packageName) ?: return@execute
+            if (!WinlatorUpdate.isOlder(current, latest)) return@execute
+            runOnUiThread {
+                if (updateDialogShown || isFinishing || isDestroyed) return@runOnUiThread
+                updateDialogShown = true
+                AlertDialog.Builder(this, R.style.DialogCyberpunk)
+                    .setTitle(R.string.update_title)
+                    .setMessage(getString(R.string.update_message, current, latest))
+                    .setPositiveButton(R.string.update_download) { _, _ ->
+                        WinlatorUpdate.openGithubReleases(this)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    private fun showWinlatorMissingDialog() {
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.missing_title)
+            .setMessage(R.string.missing_message)
+            .setPositiveButton(R.string.missing_download_github) { _, _ ->
+                WinlatorUpdate.openGithubReleases(this)
+            }
+            .setNeutralButton(R.string.missing_download_play) { _, _ ->
+                EmulatorDetector.openPlayStore(this, "com.bruteforce.winlator")
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun resolveEmulator(): Pair<String, String>? {
+        if (EmulatorDetector.isInstalled(this, prefs.emulatorPackage)) {
+            return prefs.emulatorPackage to prefs.emulatorActivity
+        }
+        val found = EmulatorDetector.installed(this).firstOrNull()
+        return found?.let { it.packageName to it.activityName }
     }
 
     private fun launchGame() {
-        if (!hasStorageAccess()) {
-            Toast.makeText(this, R.string.toast_need_storage, Toast.LENGTH_LONG).show()
-            requestStorageAccess()
+        val emulator = resolveEmulator()
+        if (emulator == null) {
+            showWinlatorMissingDialog()
             return
         }
+        val (packageName, activityName) = emulator
 
-        val packageName: String
-        val activityName: String
-        if (EmulatorDetector.isInstalled(this, prefs.emulatorPackage)) {
-            packageName = prefs.emulatorPackage
-            activityName = prefs.emulatorActivity
-        } else {
-            val found = EmulatorDetector.installed(this).firstOrNull()
-            if (found == null) {
-                Toast.makeText(this, R.string.toast_no_emulator, Toast.LENGTH_LONG).show()
-                EmulatorDetector.openPlayStore(this, "com.bruteforce.winlator")
-                return
-            }
-            packageName = found.packageName
-            activityName = found.activityName
+        if (!hasStorageAccess()) {
+            ToastCompat.show(this, getString(R.string.toast_need_storage))
+            requestStorageAccess()
+            return
         }
 
         val intent = Intent(Intent.ACTION_MAIN)
@@ -163,9 +223,15 @@ class MainActivity : AppCompatActivity() {
                         ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
             } catch (_: Exception) {
-                Toast.makeText(this, R.string.toast_launch_failed, Toast.LENGTH_LONG).show()
+                ToastCompat.show(this, getString(R.string.toast_launch_failed))
             }
         }
+    }
+
+    private fun resolveExePath(): String? {
+        prefs.exePath.trim().takeIf { it.isNotEmpty() }?.let { return it }
+        val found = gameFound ?: return null
+        return GameFinder.windowsPath(found.exe, found.root, prefs.driveLetter)
     }
 
     private fun showSettingsDialog() {
@@ -216,5 +282,14 @@ class MainActivity : AppCompatActivity() {
         input.setSingleLine(true)
         parent.addView(input)
         return input
+    }
+
+    override fun onDestroy() {
+        scanExecutor.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val REQUEST_STORAGE = 1
     }
 }
