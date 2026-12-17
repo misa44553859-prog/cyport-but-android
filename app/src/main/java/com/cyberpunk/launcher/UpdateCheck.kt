@@ -8,6 +8,7 @@ import java.net.URL
 object UpdateCheck {
 
     const val WINLATOR_RELEASES_URL = "https://github.com/brunodev85/winlator/releases/latest"
+    const val MOBOX_URL = "https://github.com/olegos2/mobox"
     const val MACHLATOR_RELEASES_URL = "https://github.com/K1rAQu/Machlator/releases/latest"
 
     const val WINLATOR_REPO = "brunodev85/winlator"
