@@ -15,6 +15,10 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_ACCENT, "yellow")!!
         set(value) = sp.edit().putString(KEY_ACCENT, value).apply()
 
+    var gameMode: Boolean
+        get() = sp.getBoolean(KEY_GAME_MODE, true)
+        set(value) = sp.edit().putBoolean(KEY_GAME_MODE, value).apply()
+
     var pinnedGame: String?
         get() = sp.getString(KEY_PINNED, null)
         set(value) = sp.edit().putString(KEY_PINNED, value).apply()
@@ -78,6 +82,7 @@ class Prefs(context: Context) {
         private const val KEY_ONBOARDED = "onboarded"
         private const val KEY_ACCENT = "accent"
         private const val KEY_PINNED = "pinned_game"
+        private const val KEY_GAME_MODE = "game_mode"
         private const val KEY_LAUNCH_PREFIX = "launch_count_"
         private const val KEY_LAST_PREFIX = "last_launch_"
         private const val KEY_NOTE_PREFIX = "note_"

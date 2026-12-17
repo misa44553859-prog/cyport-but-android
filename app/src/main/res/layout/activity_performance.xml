@@ -47,6 +47,16 @@
             android:textSize="14sp" />
 
         <Button
+            android:id="@+id/game_mode_button"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_settings_button"
+            android:letterSpacing="0.1"
+            android:textColor="@color/neon_cyan"
+            android:textSize="13sp" />
+
+        <Button
             android:id="@+id/boost_button"
             android:layout_width="match_parent"
             android:layout_height="50dp"

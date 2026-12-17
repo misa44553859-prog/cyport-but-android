@@ -48,6 +48,29 @@ object Performance {
         return (before - ownFootprintMb()).coerceAtLeast(0)
     }
 
+    fun deepBoost(context: Context): Long {
+        val before = Performance.ram(context).freeMb
+        runCatching {
+            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+            context.externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
+        }
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val pm = context.packageManager
+        val self = context.packageName
+        val engine = runCatching { EmulatorDetector.findMachlator(context)?.packageName }.getOrNull()
+        runCatching {
+            for (app in pm.getInstalledPackages(0)) {
+                val pkg = app.packageName
+                if (pkg == self || pkg == engine) continue
+                if (pm.getLaunchIntentForPackage(pkg) == null) continue
+                runCatching { am.killBackgroundProcesses(pkg) }
+            }
+        }
+        runCatching { java.lang.Runtime.getRuntime().gc() }
+        Thread.sleep(200)
+        return (Performance.ram(context).freeMb - before).coerceAtLeast(0)
+    }
+
     fun preset(totalRamGb: Double): GamePreset = when {
         totalRamGb < 7.5 -> GamePreset(
             name = "НИЗКИЙ",

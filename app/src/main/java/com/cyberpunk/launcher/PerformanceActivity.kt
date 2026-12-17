@@ -25,13 +25,36 @@ class PerformanceActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.perf_tips).text = getString(R.string.perf_tips)
 
+        val prefs = Prefs(this)
+        val modeBtn = findViewById<Button>(R.id.game_mode_button)
+        fun renderMode() {
+            modeBtn.text = if (prefs.gameMode) getString(R.string.perf_mode_on) else getString(R.string.perf_mode_off)
+        }
+        renderMode()
+        modeBtn.setOnClickListener {
+            prefs.gameMode = !prefs.gameMode
+            renderMode()
+            ToastCompat.show(
+                this,
+                if (prefs.gameMode) getString(R.string.perf_mode_enabled) else getString(R.string.perf_mode_disabled)
+            )
+        }
+
         val boostBtn = findViewById<Button>(R.id.boost_button)
         boostBtn.setOnClickListener {
-            val freed = Performance.boost(this)
-            val after = Performance.ram(this)
-            ToastCompat.show(this, getString(R.string.perf_boost_done, freed, after.freeMb))
-            findViewById<TextView>(R.id.perf_ram).text =
-                getString(R.string.perf_ram_state, after.usedMb, after.totalMb, after.freeMb)
+            boostBtn.isEnabled = false
+            boostBtn.text = getString(R.string.perf_boost_running)
+            Thread {
+                val freed = Performance.deepBoost(this)
+                runOnUiThread {
+                    val after = Performance.ram(this)
+                    ToastCompat.show(this, getString(R.string.perf_boost_done, freed, after.freeMb))
+                    findViewById<TextView>(R.id.perf_ram).text =
+                        getString(R.string.perf_ram_state, after.usedMb, after.totalMb, after.freeMb)
+                    boostBtn.isEnabled = true
+                    boostBtn.text = getString(R.string.perf_boost)
+                }
+            }.start()
         }
 
         findViewById<Button>(R.id.perf_back).setOnClickListener { finish() }

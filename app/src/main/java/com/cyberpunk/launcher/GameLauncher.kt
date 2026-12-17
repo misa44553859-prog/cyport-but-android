@@ -17,9 +17,14 @@ object GameLauncher {
 
         val machlator = EmulatorDetector.findMachlator(context) ?: return LaunchResult.NoEngine
 
-        runCatching {
-            context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-            java.lang.Runtime.getRuntime().gc()
+        val prefs = Prefs(context)
+        if (prefs.gameMode) {
+            runCatching { Performance.deepBoost(context) }
+        } else {
+            runCatching {
+                context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                java.lang.Runtime.getRuntime().gc()
+            }
         }
 
         return try {
