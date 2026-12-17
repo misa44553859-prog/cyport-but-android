@@ -67,6 +67,63 @@ class SettingsActivity : AppCompatActivity() {
             vulkan
         )
 
+        val vaultEmail = findViewById<android.widget.EditText>(R.id.vault_email)
+        val vaultPassword = findViewById<android.widget.EditText>(R.id.vault_password)
+        val vaultKey = findViewById<android.widget.EditText>(R.id.vault_key)
+        val vaultState = findViewById<TextView>(R.id.vault_state)
+        fun renderVaultState() {
+            val saved = LicenseVault.load(this)
+            vaultState.text = if (saved == null) {
+                getString(R.string.vault_state_stored, "пусто")
+            } else {
+                getString(R.string.vault_state_stored, saved.email.ifBlank { "без email" })
+            }
+        }
+        LicenseVault.load(this)?.let {
+            vaultEmail.setText(it.email)
+            vaultKey.setText(it.key)
+        }
+        renderVaultState()
+
+        findViewById<Button>(R.id.vault_save).setOnClickListener {
+            LicenseVault.save(
+                this,
+                GogLicense(
+                    email = vaultEmail.text.toString().trim(),
+                    password = vaultPassword.text.toString(),
+                    key = vaultKey.text.toString().trim()
+                )
+            )
+            vaultPassword.setText("")
+            renderVaultState()
+            ToastCompat.show(this, getString(R.string.vault_saved))
+        }
+
+        findViewById<Button>(R.id.vault_copy).setOnClickListener {
+            val saved = LicenseVault.load(this)
+            if (saved == null) {
+                ToastCompat.show(this, getString(R.string.vault_empty))
+            } else {
+                val text = buildString {
+                    if (saved.email.isNotBlank()) append(saved.email)
+                    if (saved.password.isNotBlank()) append("\n" + saved.password)
+                    if (saved.key.isNotBlank()) append("\n" + saved.key)
+                }
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("gog", text))
+                ToastCompat.show(this, getString(R.string.vault_copied))
+            }
+        }
+
+        findViewById<Button>(R.id.vault_clear).setOnClickListener {
+            LicenseVault.clear(this)
+            vaultEmail.setText("")
+            vaultPassword.setText("")
+            vaultKey.setText("")
+            renderVaultState()
+            ToastCompat.show(this, getString(R.string.vault_cleared))
+        }
+
         findViewById<TextView>(R.id.link_machlator).setOnClickListener {
             try {
                 startActivity(
