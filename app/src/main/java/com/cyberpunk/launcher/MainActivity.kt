@@ -27,8 +27,10 @@ class MainActivity : AppCompatActivity() {
 
     private val scanExecutor = Executors.newSingleThreadExecutor()
     private var gameFound: GameFinder.Found? = null
+    private var macGameFound: GameFinder.MacFound? = null
     private var gameScanPending = false
     private var updateDialogShown = false
+    private var deviceDialogShown = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,8 +95,10 @@ class MainActivity : AppCompatActivity() {
         gameScanPending = true
         scanExecutor.execute {
             val result = GameFinder.find(this)
+            val mac = GameFinder.findMacGame(this)
             runOnUiThread {
                 gameFound = result
+                macGameFound = mac
                 gameScanPending = false
                 renderStatus()
             }
@@ -106,14 +110,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderStatus() {
+        val machlator = EmulatorDetector.findMachlator(this)
         val installed = EmulatorDetector.installed(this)
         val configured = EmulatorDetector.isInstalled(this, prefs.emulatorPackage)
+        val engineLine = when (prefs.engine) {
+            "machlator" -> getString(R.string.status_engine_machlator)
+            "winlator" -> getString(R.string.status_engine_winlator)
+            else -> getString(
+                R.string.status_engine_auto,
+                machlator?.displayName ?: getString(R.string.engine_none),
+                if (configured || installed.isNotEmpty()) "Winlator" else getString(R.string.engine_none)
+            )
+        }
         val emulator = when {
             configured -> getString(R.string.status_ready, prefs.emulatorPackage)
             installed.isNotEmpty() -> getString(
                 R.string.status_detected,
                 installed.joinToString { it.displayName }
             )
+            machlator != null -> getString(R.string.status_ready, machlator.displayName)
             else -> getString(R.string.status_missing)
         }
         val game = when {
@@ -121,13 +136,20 @@ class MainActivity : AppCompatActivity() {
             gameScanPending -> getString(R.string.status_scanning)
             else -> {
                 val found = gameFound
-                if (found != null) getString(R.string.status_game_found, found.exe.absolutePath)
-                else getString(R.string.status_game_missing)
+                val macGame = macGameFound
+                when {
+                    found != null -> getString(R.string.status_game_found, found.exe.absolutePath)
+                    macGame != null -> getString(
+                        R.string.status_mac_game_found,
+                        macGame.appBundle.name
+                    )
+                    else -> getString(R.string.status_game_missing)
+                }
             }
         }
-        statusText.text = "$emulator\n$game"
+        statusText.text = "$engineLine\n$emulator\n$game"
         playButton.isEnabled = true
-        playButton.alpha = if (configured || installed.isNotEmpty()) 1f else 0.55f
+        playButton.alpha = if (configured || installed.isNotEmpty() || machlator != null) 1f else 0.55f
     }
 
     private fun maybeCheckWinlatorVersion() {
@@ -173,6 +195,46 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showMachlatorMissingDialog() {
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.machlator_missing_title)
+            .setMessage(R.string.machlator_missing_message)
+            .setPositiveButton(R.string.missing_download_github) { _, _ ->
+                try {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/K1rAQu/Machlator/releases/latest")
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                    ToastCompat.show(this, getString(R.string.toast_no_browser))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun maybeDeviceWarning() {
+        if (deviceDialogShown) return
+        val report = DeviceCheck.report(this)
+        val key = DeviceCheck.warning(report) ?: return
+        deviceDialogShown = true
+        val message = when (key) {
+            "low_ram" -> getString(
+                R.string.device_low_ram,
+                String.format("%.1f", report.totalRamGb)
+            )
+            "not_snapdragon" -> getString(R.string.device_not_snapdragon, report.hardware)
+            else -> getString(R.string.device_not_arm64)
+        }
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.device_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun resolveEmulator(): Pair<String, String>? {
         val pm = packageManager
         if (EmulatorDetector.isInstalled(this, prefs.emulatorPackage)) {
@@ -192,9 +254,48 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchGame() {
-        val emulator = resolveEmulator()
+        val engine = prefs.engine
+        val machlator = EmulatorDetector.findMachlator(this)
+        val winlator = resolveEmulator()
+
+        val useMachlator = when (engine) {
+            "machlator" -> true
+            "winlator" -> false
+            else -> machlator != null && (macGameFound != null || winlator == null)
+        }
+
+        if (useMachlator) {
+            if (machlator == null) {
+                showMachlatorMissingDialog()
+                return
+            }
+            maybeDeviceWarning()
+            try {
+                startActivity(
+                    packageManager.getLaunchIntentForPackage(machlator.packageName)
+                        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) {
+                ToastCompat.show(this, getString(R.string.toast_launch_failed))
+            }
+            return
+        }
+
+        val emulator = winlator
         if (emulator == null) {
-            showWinlatorMissingDialog()
+            if (machlator != null) {
+                maybeDeviceWarning()
+                try {
+                    startActivity(
+                        packageManager.getLaunchIntentForPackage(machlator.packageName)
+                            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                } catch (_: Exception) {
+                    ToastCompat.show(this, getString(R.string.toast_launch_failed))
+                }
+            } else {
+                showWinlatorMissingDialog()
+            }
             return
         }
         val (packageName, activityName) = emulator
@@ -260,6 +361,7 @@ class MainActivity : AppCompatActivity() {
             if (prefs.containerId >= 0) prefs.containerId.toString() else "-1"
         )
         val driveInput = makeInput(container, getString(R.string.hint_drive), prefs.driveLetter)
+        val engineInput = makeInput(container, getString(R.string.hint_engine), prefs.engine)
         val exeInput = makeInput(container, getString(R.string.hint_exe), prefs.exePath)
         val extrasInput = makeInput(container, getString(R.string.hint_extras), prefs.customExtras)
 
@@ -278,6 +380,8 @@ class MainActivity : AppCompatActivity() {
                 prefs.emulatorActivity = activityInput.text.toString().trim()
                 prefs.containerId = containerInput.text.toString().trim().toIntOrNull() ?: -1
                 prefs.driveLetter = driveInput.text.toString().trim().ifEmpty { "D" }
+                prefs.engine = engineInput.text.toString().trim().lowercase()
+                    .takeIf { it == "auto" || it == "machlator" || it == "winlator" } ?: "auto"
                 prefs.exePath = exeInput.text.toString().trim()
                 prefs.customExtras = extrasInput.text.toString().trim()
                 prefs.virtualGamepad = gamepadBox.isChecked

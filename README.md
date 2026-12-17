@@ -1,6 +1,24 @@
-# CP2077 Mobile Launcher (оболочка для Winlator)
+# CP2077 Mobile Launcher (оболочка для Winlator и Machlator)
 
-Android-приложение — лаунчер-оболочка в стиле Cyberpunk 2077, которое запускает игру через установленный на телефоне эмулятор **Winlator** (Wine + Box64).
+Android-приложение — лаунчер-оболочка в стиле Cyberpunk 2077. Работает с двумя движками:
+
+- **Machlator** ([github.com/K1rAQu/Machlator](https://github.com/K1rAQu/Machlator)) — запускает **macOS ARM64-сборки игр** (в т.ч. официальную Mac-версию Cyberpunk 2077) нативно на Snapdragon, без Wine и эмуляции CPU. Это путь с лучшей производительностью.
+- **Winlator** (Wine + Box64) — запускает **Windows-версии** игр через эуляцию. Тяжелее для телефона.
+
+## Какой движок выбрать
+
+| У тебя есть | Движок | Файлы игры |
+|---|---|---|
+| Mac-версия игры (`.dmg` или папка с `.app`) или аккаунт GOG/Steam/Epic (скачивание прямо в Machlator) | **Machlator** | macOS ARM64 — НЕ Windows |
+| Windows-версия игры с ПК | **Winlator** | Windows exe + Wine внутри Winlator |
+
+Файлы Windows в любом случае не нужны и не распространяются: Wine подменяет собой Windows, а Machlator работает с macOS-файлами.
+
+## Требования телефона (для Machlator, как у оригинала)
+
+- Android 12+, arm64, **Snapdragon с Adreno 7xx/8xx** (Mali/Xclipse не работают)
+- 12 ГБ ОЗУ проверено; 8 ГБ — только лёгкие игры
+- Лаунчер сам предупредит, если телефон не подходит
 
 ## Что это и чего в нём НЕТ
 
@@ -20,11 +38,16 @@ Android-приложение — лаунчер-оболочка в стиле C
 
 ## Настройка на телефоне
 
-1. Установи **[Winlator](https://www.winlator.org/)** (или совместимый форк).
-2. Скопируй файлы игры (твоя лицензионная копия с ПК) на телефон в папку **`games`** (или `Download/games`). Лаунчер сам найдёт `Cyberpunk2077.exe`.
-3. В Winlator подключи папку `games` как диск `D:` (букву можно поменять в настройках лаунчера).
-4. Открой лаунчер → **PLAY**. Лаунчер передаёт Winlator контейнер, путь к exe и тач-управление (`inputType=virtualGamepad`; точные имена параметров зависят от версии Winlator — в настройках есть поле для дополнительных extras).
-5. При первом запуске выдай приложению «Доступ ко всем файлам», иначе оно не увидит папку `games`.
+**Путь Machlator (рекомендуется для CP2077):**
+1. Установи [Machlator](https://github.com/K1rAQu/Machlator/releases/latest) (APK в Assets).
+2. В Machlator: дай «Все файлы», затем либо войди в **GOG/Steam** внутри приложения и скачай Mac-сборку CP2077, либо положи `.dmg`/папку с `.app` в `games/` на телефоне и добавь через «+».
+3. В моём лаунчере: НАСТРОЙКИ → Движок `machlator` (или `auto`) → PLAY — лаунчер проверит игру и телефон и откроет Machlator.
+
+**Путь Winlator (Windows-версия игры):**
+1. Установи [Winlator](https://www.winlator.org/).
+2. Скопируй Windows-версию игры в `games/` (или `Download/games`) — лаунчер найдёт `Cyberpunk2077.exe` сам.
+3. В Winlator подключи папку `games` как диск `D:`.
+4. В лаунчере: НАСТРОЙКИ → Движок `winlator` → PLAY. Передаются: контейнер, путь к exe, `inputType=virtualGamepad` (тач-управление; имена extras зависят от версии Winlator).
 
 ## Структура
 

@@ -34,6 +34,10 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_CUSTOM_EXTRAS, "")!!
         set(value) = sp.edit().putString(KEY_CUSTOM_EXTRAS, value).apply()
 
+    var engine: String
+        get() = sp.getString(KEY_ENGINE, "auto")!!
+        set(value) = sp.edit().putString(KEY_ENGINE, value).apply()
+
     companion object {
         private const val KEY_EMULATOR_PACKAGE = "emulator_package"
         private const val KEY_EMULATOR_ACTIVITY = "emulator_activity"
@@ -42,5 +46,6 @@ class Prefs(context: Context) {
         private const val KEY_DRIVE_LETTER = "drive_letter"
         private const val KEY_VIRTUAL_GAMEPAD = "virtual_gamepad"
         private const val KEY_CUSTOM_EXTRAS = "custom_extras"
+        private const val KEY_ENGINE = "engine"
     }
 }

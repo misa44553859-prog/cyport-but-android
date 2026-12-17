@@ -19,6 +19,36 @@ object GameFinder {
 
     data class Found(val exe: File, val root: File)
 
+    data class MacFound(val appBundle: File, val executable: File?, val root: File)
+
+    fun findMacGame(context: Context): MacFound? {
+        for (root in roots(context)) {
+            if (!root.isDirectory) continue
+            val found = findAppBundle(root, 0)
+            if (found != null) return MacFound(found, macExecutable(found), root)
+        }
+        return null
+    }
+
+    private fun findAppBundle(dir: File, depth: Int): File? {
+        if (depth > 3) return null
+        val sub = dir.listFiles() ?: return null
+        for (child in sub) {
+            if (!child.isDirectory) continue
+            if (child.name.endsWith(".app") && File(child, "Contents/MacOS").isDirectory) return child
+            val inner = findAppBundle(child, depth + 1)
+            if (inner != null) return inner
+        }
+        return null
+    }
+
+    private fun macExecutable(appBundle: File): File? {
+        val dir = File(appBundle, "Contents/MacOS")
+        val candidates = dir.listFiles() ?: return null
+        return candidates.firstOrNull { it.isFile && it.canExecute() && !it.name.endsWith(".dylib") }
+            ?: candidates.firstOrNull { it.isFile }
+    }
+
     fun find(context: Context): Found? {
         for (root in roots(context)) {
             if (!root.isDirectory) continue
