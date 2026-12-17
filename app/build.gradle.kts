@@ -18,8 +18,8 @@ android {
         applicationId = "com.cyberpunk.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "4.6.0"
+        versionCode = 16
+        versionName = "4.4.0"
     }
 
     signingConfigs {

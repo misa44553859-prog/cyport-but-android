@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity() {
                 ToastCompat.show(this, getString(R.string.toast_need_storage))
                 requestStorageAccess()
             }
-            LaunchResult.NoEngine -> showEngineMissingDialog(game)
+            LaunchResult.NoEngine -> showMachlatorMissingDialog()
             LaunchResult.Failed -> ToastCompat.show(this, getString(R.string.toast_launch_failed))
         }
     }
@@ -245,28 +245,6 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
-    }
-
-    private fun showEngineMissingDialog(game: GameEntry?) {
-        if (game?.type == GameType.WINDOWS) {
-            AlertDialog.Builder(this, R.style.DialogCyberpunk)
-                .setTitle(R.string.winlator_missing_title)
-                .setMessage(R.string.winlator_missing_message)
-                .setPositiveButton(R.string.missing_download_github) { _, _ ->
-                    try {
-                        startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(UpdateCheck.WINLATOR_RELEASES_URL))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    } catch (_: Exception) {
-                        ToastCompat.show(this, getString(R.string.toast_no_browser))
-                    }
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
-            return
-        }
-        showMachlatorMissingDialog()
     }
 
     private fun showMachlatorMissingDialog() {

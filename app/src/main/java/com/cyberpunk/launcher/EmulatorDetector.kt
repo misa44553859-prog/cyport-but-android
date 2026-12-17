@@ -12,48 +12,6 @@ object EmulatorDetector {
         "com.tencent.ig"
     )
 
-    val WINLATOR_PACKAGES = listOf(
-        "com.winlator",
-        "com.winlator.xmod",
-        "com.winlator.cmod",
-        "com.bruteforce.winlator",
-        "com.bruteforce.winlator.mod",
-        "net.kctor.reid.winlator",
-        "com.mobozub.winlator"
-    )
-
-    @Volatile private var winlatorCache: EmulatorInfo? = null
-    @Volatile private var winlatorCacheAt = 0L
-
-    fun findWinlator(context: Context): EmulatorInfo? {
-        val cached = winlatorCache
-        if (cached != null && System.currentTimeMillis() - winlatorCacheAt < 30_000) return cached
-        val pm = context.packageManager
-        var result: EmulatorInfo? = null
-        for (pkg in WINLATOR_PACKAGES) {
-            if (!isInstalled(context, pkg)) continue
-            val launch = pm.getLaunchIntentForPackage(pkg) ?: continue
-            val activity = launch.component?.className ?: continue
-            result = EmulatorInfo(pkg, activity, "Winlator")
-            break
-        }
-        if (result == null) {
-            result = runCatching {
-                for (app in pm.getInstalledApplications(0)) {
-                    val label = pm.getApplicationLabel(app).toString()
-                    if (!label.contains("winlator", ignoreCase = true)) continue
-                    val launch = pm.getLaunchIntentForPackage(app.packageName) ?: continue
-                    val activity = launch.component?.className ?: continue
-                    return@runCatching EmulatorInfo(app.packageName, activity, label)
-                }
-                null
-            }.getOrNull()
-        }
-        winlatorCache = result
-        winlatorCacheAt = System.currentTimeMillis()
-        return result
-    }
-
     @Volatile private var machlatorCache: EmulatorInfo? = null
     @Volatile private var machlatorCacheAt = 0L
 

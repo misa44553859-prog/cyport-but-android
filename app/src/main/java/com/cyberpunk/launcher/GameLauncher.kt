@@ -15,11 +15,7 @@ object GameLauncher {
     fun launch(context: Context, entry: GameEntry?): LaunchResult {
         if (!StorageAccess.has(context)) return LaunchResult.NoStorage
 
-        val engine = when (entry?.type) {
-            GameType.WINDOWS -> EmulatorDetector.findWinlator(context)
-            GameType.MAC -> EmulatorDetector.findMachlator(context)
-            else -> EmulatorDetector.findMachlator(context) ?: EmulatorDetector.findWinlator(context)
-        } ?: return LaunchResult.NoEngine
+        val machlator = EmulatorDetector.findMachlator(context) ?: return LaunchResult.NoEngine
 
         val prefs = Prefs(context)
         if (prefs.gameMode) {
@@ -33,7 +29,7 @@ object GameLauncher {
 
         return try {
             context.startActivity(
-                context.packageManager.getLaunchIntentForPackage(engine.packageName)
+                context.packageManager.getLaunchIntentForPackage(machlator.packageName)
                     ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
             LaunchResult.Launched
