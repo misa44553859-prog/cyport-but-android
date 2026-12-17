@@ -48,6 +48,35 @@ class DetailsActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.detail_launch).setOnClickListener { launch() }
         findViewById<Button>(R.id.detail_back).setOnClickListener { finish() }
+
+        findViewById<TextView>(R.id.detail_copy).setOnClickListener {
+            val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(
+                android.content.ClipData.newPlainText("game_path", game.id)
+            )
+            Toast.makeText(this, R.string.detail_copied, Toast.LENGTH_SHORT).show()
+        }
+
+        val plist = java.io.File(game.bundle, "Contents/Info.plist")
+        val bundleId = readPlistValue(plist, "CFBundleIdentifier")
+        val version = readPlistValue(plist, "CFBundleShortVersionString")
+        val info = listOfNotNull(
+            bundleId?.let { getString(R.string.detail_bundle_id, it) },
+            version?.let { getString(R.string.detail_bundle_version, it) }
+        ).joinToString("\n")
+        if (info.isNotEmpty()) {
+            val bundleView = findViewById<TextView>(R.id.detail_bundle)
+            bundleView.text = info
+            bundleView.visibility = android.view.View.VISIBLE
+        }
+    }
+
+    private fun readPlistValue(plist: java.io.File, key: String): String? = try {
+        val text = plist.readText()
+        val regex = Regex("<key>${Regex.escape(key)}</key>\\s*<string>([^<]+)</string>")
+        regex.find(text)?.groupValues?.get(1)
+    } catch (_: Exception) {
+        null
     }
 
     private fun launch() {

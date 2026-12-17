@@ -6,11 +6,24 @@ class Prefs(context: Context) {
 
     private val sp = context.getSharedPreferences("cyberpunk_launcher", Context.MODE_PRIVATE)
 
-    var deviceDialogSeen: Boolean
-        get() = sp.getBoolean(KEY_DEVICE_SEEN, false)
-        set(value) = sp.edit().putBoolean(KEY_DEVICE_SEEN, value).apply()
+    var onboarded: Boolean
+        get() = sp.getBoolean(KEY_ONBOARDED, false)
+        set(value) = sp.edit().putBoolean(KEY_ONBOARDED, value).apply()
+
+    var accent: String
+        get() = sp.getString(KEY_ACCENT, "yellow")!!
+        set(value) = sp.edit().putString(KEY_ACCENT, value).apply()
 
     companion object {
-        private const val KEY_DEVICE_SEEN = "device_dialog_seen"
+        private const val KEY_ONBOARDED = "onboarded"
+        private const val KEY_ACCENT = "accent"
+
+        val ACCENTS = mapOf(
+            "yellow" to "#FCEE0A",
+            "cyan" to "#00F0FF",
+            "red" to "#FF003C",
+            "purple" to "#BD00FF",
+            "green" to "#00FF9C"
+        )
     }
 }

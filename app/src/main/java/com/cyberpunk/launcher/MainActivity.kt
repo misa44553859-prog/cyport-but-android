@@ -32,6 +32,8 @@ class MainActivity : AppCompatActivity() {
     private var scanPending = false
     private var updateDialogShown = false
     private var deviceDialogShown = false
+    private var query = ""
+    private var sortByName = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,9 +58,52 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.rescan_button).setOnClickListener { scan() }
         findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
         findViewById<Button>(R.id.setup_button).setOnClickListener { showSetupDialog() }
+        findViewById<TextView>(R.id.chip_machlator).setOnClickListener { openSettings() }
+        findViewById<TextView>(R.id.sort_chip).setOnClickListener {
+            sortByName = !sortByName
+            renderList()
+        }
+        val search = findViewById<android.widget.EditText>(R.id.search_input)
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                query = s?.toString()?.trim() ?: ""
+                renderList()
+            }
+        })
+        val swipe = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipe)
+        swipe.setColorSchemeColors(getColor(R.color.neon_yellow))
+        swipe.setOnRefreshListener { scan() }
 
         startGlitch()
+        applyAccent()
         refresh()
+    }
+
+    private fun applyAccent() {
+        val prefs = Prefs(this)
+        val accent = AccentTheme.color(this, prefs)
+        playButton.background?.setTintList(android.content.res.ColorStateList.valueOf(accent))
+        findViewById<TextView>(R.id.title_glitch_yellow).setTextColor(accent)
+        findViewById<TextView>(R.id.license_text).setTextColor(accent)
+        playButton.setTextColor(getColor(R.color.black))
+    }
+
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    private fun renderList() {
+        var list = games
+        if (query.isNotEmpty()) {
+            list = list.filter { it.title.contains(query, ignoreCase = true) }
+        }
+        list = if (sortByName) list.sortedBy { it.title.lowercase() }
+        else list.sortedByDescending { it.sizeBytes }
+        adapter.submit(list)
+        emptyHint.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<RecyclerView>(R.id.games_grid).scheduleLayoutAnimation()
     }
 
     override fun onResume() {
@@ -109,15 +154,14 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 games = found
                 scanPending = false
-                adapter.submit(found)
-                emptyHint.visibility = if (found.isEmpty()) View.VISIBLE else View.GONE
+                findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipe).isRefreshing = false
                 statusText.text = when {
                     !StorageAccess.has(this) -> getString(R.string.status_no_storage)
                     found.isEmpty() -> getString(R.string.status_game_missing)
                     else -> getString(R.string.status_games_found, found.size)
                 }
                 renderChips()
-                findViewById<RecyclerView>(R.id.games_grid).scheduleLayoutAnimation()
+                renderList()
             }
         }
     }

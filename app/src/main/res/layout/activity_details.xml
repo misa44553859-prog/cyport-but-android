@@ -42,6 +42,26 @@
         android:textColor="@color/text_dim"
         android:textSize="12sp" />
 
+    <TextView
+        android:id="@+id/detail_bundle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/text_dim"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/detail_copy"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_chip"
+        android:padding="10dp"
+        android:text="@string/detail_copy_path"
+        android:textColor="@color/neon_cyan"
+        android:textSize="12sp" />
+
     <View
         android:layout_width="0dp"
         android:layout_height="0dp"
