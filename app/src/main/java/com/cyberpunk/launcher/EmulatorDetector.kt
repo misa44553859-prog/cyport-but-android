@@ -11,6 +11,8 @@ object EmulatorDetector {
     val KNOWN = listOf(
         EmulatorInfo("com.bruteforce.winlator", "com.winlator.MainActivity", "Winlator"),
         EmulatorInfo("com.bruteforce.winlator.mod", "com.winlator.MainActivity", "Winlator (Mod)"),
+        EmulatorInfo("com.winlator.cmod", "com.winlator.MainActivity", "Winlator Cmod"),
+        EmulatorInfo("com.winlator.lite", "com.winlator.MainActivity", "Winlator Lite"),
         EmulatorInfo("net.kctor.reid.winlator", "com.winlator.MainActivity", "Winlator (Fork)"),
         EmulatorInfo("com.mobozub.winlator", "com.winlator.MainActivity", "Winlator (Fork)")
     )
@@ -23,6 +25,24 @@ object EmulatorDetector {
         true
     } catch (_: Exception) {
         false
+    }
+
+    fun fuzzyFind(context: Context): EmulatorInfo? {
+        return try {
+            val pm = context.packageManager
+            for (app in pm.getInstalledApplications(0)) {
+                val label = pm.getApplicationLabel(app).toString()
+                val matches = label.contains("winlator", ignoreCase = true) ||
+                    app.packageName.contains("winlator", ignoreCase = true)
+                if (!matches) continue
+                val launch = pm.getLaunchIntentForPackage(app.packageName) ?: continue
+                val activity = launch.component?.className ?: continue
+                return EmulatorInfo(app.packageName, activity, label)
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     fun openPlayStore(context: Context, packageName: String) {

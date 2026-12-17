@@ -126,7 +126,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
         statusText.text = "$emulator\n$game"
-        playButton.isEnabled = configured || installed.isNotEmpty()
+        playButton.isEnabled = true
+        playButton.alpha = if (configured || installed.isNotEmpty()) 1f else 0.55f
     }
 
     private fun maybeCheckWinlatorVersion() {
@@ -173,11 +174,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveEmulator(): Pair<String, String>? {
+        val pm = packageManager
         if (EmulatorDetector.isInstalled(this, prefs.emulatorPackage)) {
+            pm.getLaunchIntentForPackage(prefs.emulatorPackage)?.component?.className?.let {
+                return prefs.emulatorPackage to it
+            }
             return prefs.emulatorPackage to prefs.emulatorActivity
         }
-        val found = EmulatorDetector.installed(this).firstOrNull()
-        return found?.let { it.packageName to it.activityName }
+        EmulatorDetector.installed(this).firstOrNull()?.let { known ->
+            pm.getLaunchIntentForPackage(known.packageName)?.component?.className?.let {
+                return known.packageName to it
+            }
+            return known.packageName to known.activityName
+        }
+        EmulatorDetector.fuzzyFind(this)?.let { return it.packageName to it.activityName }
+        return null
     }
 
     private fun launchGame() {
