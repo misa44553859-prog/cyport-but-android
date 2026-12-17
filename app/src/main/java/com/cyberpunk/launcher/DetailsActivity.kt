@@ -19,8 +19,7 @@ class DetailsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_details)
 
         val path = intent.getStringExtra("path") ?: ""
-        val candidates = GameFinder.findGames(this)
-        entry = candidates.firstOrNull { it.id == path }
+        entry = GameFinder.findGames(this).firstOrNull { it.id == path }
 
         val title = findViewById<TextView>(R.id.detail_title)
         val badge = findViewById<TextView>(R.id.detail_badge)

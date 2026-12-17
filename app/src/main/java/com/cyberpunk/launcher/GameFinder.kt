@@ -6,13 +6,24 @@ import java.io.File
 
 object GameFinder {
 
+    private const val SCAN_CACHE_MS = 120_000L
+    private const val SIZE_TTL_MS = 6 * 60 * 60 * 1000L
+
+    @Volatile private var scanCache: List<GameEntry>? = null
+    @Volatile private var scanCacheAt = 0L
+
     fun roots(context: Context): List<File> = listOf(
         File(Environment.getExternalStorageDirectory(), "games"),
         File(Environment.getExternalStorageDirectory(), "Download/games"),
         File(context.getExternalFilesDir(null), "games")
     ).distinct()
 
-    fun findGames(context: Context): List<GameEntry> {
+    fun findGames(context: Context, force: Boolean = false): List<GameEntry> {
+        val now = System.currentTimeMillis()
+        val cached = scanCache
+        if (!force && cached != null && now - scanCacheAt < SCAN_CACHE_MS) return cached
+
+        val sp = context.getSharedPreferences("cyberpunk_launcher", Context.MODE_PRIVATE)
         val out = LinkedHashMap<String, GameEntry>()
         for (root in roots(context)) {
             if (!root.isDirectory) continue
@@ -20,13 +31,25 @@ object GameFinder {
         }
         val list = out.values.toList()
         for (entry in list) {
-            entry.sizeBytes = try {
-                folderSize(entry.folder)
-            } catch (_: Exception) {
-                -1L
+            val key = "size_" + entry.id.hashCode()
+            val saved = sp.getLong(key, -1L)
+            val savedAt = sp.getLong(key + "_at", 0L)
+            entry.sizeBytes = saved
+            if (force || saved < 0 || now - savedAt > SIZE_TTL_MS) {
+                try {
+                    entry.sizeBytes = folderSize(entry.folder)
+                    sp.edit().putLong(key, entry.sizeBytes).putLong(key + "_at", now).apply()
+                } catch (_: Exception) {
+                }
             }
         }
+        scanCache = list
+        scanCacheAt = now
         return list
+    }
+
+    fun invalidate() {
+        scanCache = null
     }
 
     private fun scan(dir: File, depth: Int, root: File, out: LinkedHashMap<String, GameEntry>) {

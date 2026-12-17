@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
             val target = games.firstOrNull { it.id == pinned } ?: games.firstOrNull()
             onPlayClicked(target)
         }
-        findViewById<Button>(R.id.rescan_button).setOnClickListener { scan() }
+        findViewById<Button>(R.id.rescan_button).setOnClickListener { scan(force = true) }
         findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
         findViewById<Button>(R.id.setup_button).setOnClickListener { showSetupDialog() }
         findViewById<TextView>(R.id.chip_machlator).setOnClickListener { openSettings() }
@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
         })
         val swipe = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipe)
         swipe.setColorSchemeColors(getColor(R.color.neon_yellow))
-        swipe.setOnRefreshListener { scan() }
+        swipe.setOnRefreshListener { scan(force = true) }
 
         startGlitch()
         applyAccent()
@@ -152,12 +152,13 @@ class MainActivity : AppCompatActivity() {
         renderChips()
     }
 
-    private fun scan() {
+    private fun scan(force: Boolean = false) {
         if (scanPending) return
         scanPending = true
+        if (force) GameFinder.invalidate()
         statusText.text = getString(R.string.status_scanning)
         scanExecutor.execute {
-            val found = if (StorageAccess.has(this)) GameFinder.findGames(this) else emptyList()
+            val found = if (StorageAccess.has(this)) GameFinder.findGames(this, force) else emptyList()
             runOnUiThread {
                 games = found
                 scanPending = false

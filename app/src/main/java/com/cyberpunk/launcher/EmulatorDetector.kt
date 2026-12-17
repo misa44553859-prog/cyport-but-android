@@ -12,7 +12,19 @@ object EmulatorDetector {
         "com.tencent.ig"
     )
 
+    @Volatile private var machlatorCache: EmulatorInfo? = null
+    @Volatile private var machlatorCacheAt = 0L
+
     fun findMachlator(context: Context): EmulatorInfo? {
+        val cached = machlatorCache
+        if (cached != null && System.currentTimeMillis() - machlatorCacheAt < 30_000) return cached
+        val result = findMachlatorInternal(context)
+        machlatorCache = result
+        machlatorCacheAt = System.currentTimeMillis()
+        return result
+    }
+
+    private fun findMachlatorInternal(context: Context): EmulatorInfo? {
         val pm = context.packageManager
         for (pkg in MACHLATOR_PACKAGES) {
             if (!isInstalled(context, pkg)) continue
