@@ -42,6 +42,15 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/game_pin"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pinned_star"
+                android:textColor="@color/neon_yellow"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <TextView
                 android:id="@+id/game_path"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

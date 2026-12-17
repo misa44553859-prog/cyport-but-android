@@ -85,6 +85,9 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
         }
 
+        findViewById<TextView>(R.id.link_backup).setOnClickListener { showBackupDialog() }
+        findViewById<TextView>(R.id.link_changelog).setOnClickListener { showChangelog() }
+
         val version = try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (_: Exception) {
@@ -98,5 +101,61 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun renderAccentRow() {
         recreate()
+    }
+
+    private fun showBackupDialog() {
+        val options = arrayOf(getString(R.string.backup_export), getString(R.string.backup_import))
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.backup_title)
+            .setItems(options) { _, which ->
+                if (which == 0) exportBackup() else importBackup()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun exportBackup() {
+        try {
+            val dir = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            dir.mkdirs()
+            val file = java.io.File(dir, "cp2077-launcher-backup.json")
+            file.writeText(prefs.exportJson())
+            ToastCompat.show(this, getString(R.string.backup_exported, file.absolutePath))
+        } catch (_: Exception) {
+            ToastCompat.show(this, getString(R.string.backup_failed))
+        }
+    }
+
+    private fun importBackup() {
+        try {
+            val file = java.io.File(
+                android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS
+                ),
+                "cp2077-launcher-backup.json"
+            )
+            if (!file.isFile) {
+                ToastCompat.show(this, getString(R.string.backup_missing))
+                return
+            }
+            val ok = prefs.importJson(file.readText())
+            ToastCompat.show(
+                this,
+                getString(if (ok) R.string.backup_imported else R.string.backup_failed)
+            )
+            if (ok) recreate()
+        } catch (_: Exception) {
+            ToastCompat.show(this, getString(R.string.backup_failed))
+        }
+    }
+
+    private fun showChangelog() {
+        AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(R.string.changelog_title)
+            .setMessage(R.string.changelog_text)
+            .setPositiveButton(R.string.cancel, null)
+            .show()
     }
 }

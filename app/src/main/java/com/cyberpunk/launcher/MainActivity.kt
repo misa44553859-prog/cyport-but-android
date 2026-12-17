@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var emptyHint: TextView
     private lateinit var playButton: Button
     private lateinit var adapter: GameAdapter
+    private val prefs by lazy { Prefs(this) }
 
     private val scanExecutor = Executors.newSingleThreadExecutor()
     private var games: List<GameEntry> = emptyList()
@@ -49,12 +50,18 @@ class MainActivity : AppCompatActivity() {
             android.view.animation.AnimationUtils.loadLayoutAnimation(this, R.anim.grid_appear)
         adapter = GameAdapter(
             emptyList(),
+            prefs,
             onOpen = { openDetails(it) },
-            onPlay = { onPlayClicked() }
+            onPlay = { onPlayClicked(it) },
+            onLongPress = { showGameActions(it) }
         )
         grid.adapter = adapter
 
-        playButton.setOnClickListener { onPlayClicked() }
+        playButton.setOnClickListener {
+            val pinned = prefs.pinnedGame
+            val target = games.firstOrNull { it.id == pinned } ?: games.firstOrNull()
+            onPlayClicked(target)
+        }
         findViewById<Button>(R.id.rescan_button).setOnClickListener { scan() }
         findViewById<TextView>(R.id.license_text).setOnClickListener { showLicenseDialog() }
         findViewById<Button>(R.id.setup_button).setOnClickListener { showSetupDialog() }
@@ -181,13 +188,15 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(this, DetailsActivity::class.java).putExtra("path", game.id))
     }
 
-    private fun onPlayClicked() {
+    private fun onPlayClicked(game: GameEntry?) {
         if (!StorageAccess.has(this)) {
             ToastCompat.show(this, getString(R.string.toast_need_storage))
             requestStorageAccess()
             return
         }
-        when (GameLauncher.launch(this, games.firstOrNull())) {
+        playButton.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        if (game != null) prefs.recordLaunch(game.id)
+        when (GameLauncher.launch(this, game)) {
             LaunchResult.Launched -> maybeDeviceWarning()
             LaunchResult.NoStorage -> {
                 ToastCompat.show(this, getString(R.string.toast_need_storage))
@@ -196,6 +205,43 @@ class MainActivity : AppCompatActivity() {
             LaunchResult.NoEngine -> showMachlatorMissingDialog()
             LaunchResult.Failed -> ToastCompat.show(this, getString(R.string.toast_launch_failed))
         }
+    }
+
+    private fun showGameActions(game: GameEntry) {
+        val pinned = prefs.pinnedGame == game.id
+        val options = mutableListOf(
+            if (pinned) getString(R.string.action_unpin) else getString(R.string.action_pin),
+            getString(R.string.action_note),
+            getString(R.string.action_details)
+        )
+        val checked = booleanArrayOf(false, false, false)
+        androidx.appcompat.app.AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(game.title)
+            .setItems(options.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> {
+                        prefs.pinnedGame = if (pinned) null else game.id
+                        renderList()
+                    }
+                    1 -> showNoteEditor(game)
+                    2 -> openDetails(game)
+                }
+            }
+            .show()
+    }
+
+    private fun showNoteEditor(game: GameEntry) {
+        val input = android.widget.EditText(this)
+        input.setText(prefs.note(game.id) ?: "")
+        input.hint = getString(R.string.note_hint)
+        androidx.appcompat.app.AlertDialog.Builder(this, R.style.DialogCyberpunk)
+            .setTitle(getString(R.string.note_title, game.title))
+            .setView(input)
+            .setPositiveButton(R.string.save) { _, _ ->
+                prefs.setNote(game.id, input.text.toString().trim().ifEmpty { null })
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showMachlatorMissingDialog() {
