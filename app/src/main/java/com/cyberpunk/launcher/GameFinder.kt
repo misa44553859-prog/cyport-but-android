@@ -52,10 +52,40 @@ object GameFinder {
         scanCache = null
     }
 
+    private val EXE_SKIP = listOf("unins", "redist", "setup", "vcredist", "dxsetup", "crash", "dotnet", "unrar")
+    private val SYSTEM_DIRS = setOf("bin", "x64", "x86", "win64", "win32", "binaries", "wingw", "engine", "plugins")
+
     private fun scan(dir: File, depth: Int, root: File, out: LinkedHashMap<String, GameEntry>) {
         if (depth > 4) return
         val sub = dir.listFiles() ?: return
         for (child in sub) {
+            if (child.isFile && child.name.endsWith(".exe", ignoreCase = true)) {
+                val lower = child.name.lowercase()
+                if (EXE_SKIP.any { lower.contains(it) }) continue
+                var gameDir = child.parentFile
+                var guard = 0
+                while (gameDir != null && gameDir.name.lowercase() in SYSTEM_DIRS && gameDir != root && guard < 3) {
+                    gameDir = gameDir.parentFile
+                    guard++
+                }
+                if (gameDir == null || gameDir == root) continue
+                val key = gameDir.absolutePath
+                val existing = out[key]
+                val better = when {
+                    existing == null -> true
+                    lower.contains("cyberpunk") -> true
+                    child.length() > (existing.launchFile?.length() ?: 0) -> true
+                    else -> false
+                }
+                if (better) out[key] = GameEntry(
+                    title = gameDir.name,
+                    type = GameType.WINDOWS,
+                    launchFile = child,
+                    bundle = null,
+                    root = root
+                )
+                continue
+            }
             if (!child.isDirectory) continue
             if (child.name.endsWith(".app")) {
                 val macDir = File(child, "Contents/MacOS")
