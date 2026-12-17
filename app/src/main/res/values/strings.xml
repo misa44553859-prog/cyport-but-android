@@ -11,10 +11,18 @@
     <string name="hint_package">Пакет эмулятора (напр. com.bruteforce.winlator)</string>
     <string name="hint_activity">Активити эмулятора (com.winlator.MainActivity)</string>
     <string name="hint_container">ID контейнера Winlator (-1 — не передавать)</string>
-    <string name="hint_exe">Путь к игре в контейнере (C:\\GOG Games\\Cyberpunk 2077\\bin\\x64\\Cyberpunk2077.exe)</string>
-    <string name="status_ready">Готов к запуску: %1$s</string>
+    <string name="hint_exe">Путь к .exe вручную (пусто = авто-поиск в папке games)</string>
+    <string name="hint_drive">Буква диска игры в Winlator (по умолчанию D)</string>
+    <string name="hint_extras">Доп. параметры intent: key=value;key=value (зависят от версии Winlator)</string>
+    <string name="hint_gamepad">Виртуальный геймпад (тач-управление) в Winlator</string>
+    <string name="status_ready">Эмулятор готов: %1$s</string>
     <string name="status_detected">Найдены эмуляторы: %1$s. Укажи нужный в настройках.</string>
-    <string name="status_missing">Winlator не найден. Установи Winlator, затем перенеси файлы игры (твоя лицензионная копия с ПК) в память телефона и укажи путь в настройках.</string>
+    <string name="status_missing">Winlator не найден — установи его из Google Play.</string>
+    <string name="status_no_storage">Нет доступа к файлам: нажми PLAY и выдай «Доступ ко всем файлам».</string>
+    <string name="status_game_found">Игра найдена: %1$s (тач-управление: включено, если поддерживается Winlator)</string>
+    <string name="status_game_missing">Игра не найдена. Скопируй файлы игры с ПК в папку games на телефоне (или Download/games).</string>
+    <string name="toast_need_storage">Сначала выдай доступ ко всем файлам — лаунчер ищет игру в папке games.</string>
+    <string name="toast_storage_failed">Не удалось открыть настройки доступа к файлам. Выдай их вручную: Настройки → Приложения → CP2077 Launcher.</string>
     <string name="toast_no_emulator">Эмулятор не найден. Открываю страницу Winlator.</string>
     <string name="toast_launch_failed">Не удалось запустить эмулятор. Проверь настройки.</string>
     <string name="disclaimer">Приложение — только оболочка запуска. Файлы игры и Windows-компоненты не входят в состав: используй свою лицензионную копию игры и встроенный Wine-контейнер Winlator. Игра не оптимизирована под мобильные устройства — стабильная работа не гарантируется.</string>
