@@ -21,7 +21,9 @@ class GameAdapter(
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.game_title)
         val path: TextView = view.findViewById(R.id.game_path)
+        val meta: TextView = view.findViewById(R.id.game_meta)
         val badge: TextView = view.findViewById(R.id.game_badge)
+        val accent: View = view.findViewById(R.id.game_accent)
         val play: ImageButton = view.findViewById(R.id.game_play)
     }
 
@@ -34,21 +36,34 @@ class GameAdapter(
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val game = games[position]
+        val ctx = holder.itemView.context
         holder.title.text = game.title
-        holder.path.text = (game.bundle ?: game.launchFile ?: game.root).absolutePath
+        holder.path.text = game.id
+        holder.meta.text = formatSize(ctx, game.sizeBytes)
+
         when (game.type) {
             GameType.WINDOWS -> {
-                holder.badge.text = holder.itemView.context.getString(R.string.badge_windows)
+                holder.badge.text = ctx.getString(R.string.badge_windows)
                 holder.badge.setBackgroundResource(R.drawable.badge_windows)
-                holder.badge.setTextColor(holder.itemView.context.getColor(R.color.neon_yellow))
+                holder.badge.setTextColor(ctx.getColor(R.color.neon_yellow))
+                holder.accent.setBackgroundColor(ctx.getColor(R.color.neon_yellow))
             }
             GameType.MAC -> {
-                holder.badge.text = holder.itemView.context.getString(R.string.badge_mac)
+                holder.badge.text = ctx.getString(R.string.badge_mac)
                 holder.badge.setBackgroundResource(R.drawable.badge_mac)
-                holder.badge.setTextColor(holder.itemView.context.getColor(R.color.neon_cyan))
+                holder.badge.setTextColor(ctx.getColor(R.color.neon_cyan))
+                holder.accent.setBackgroundColor(ctx.getColor(R.color.neon_cyan))
             }
         }
         holder.itemView.setOnClickListener { onOpen(game) }
         holder.play.setOnClickListener { onPlay(game) }
+    }
+
+    private fun formatSize(ctx: android.content.Context, bytes: Long): String = when {
+        bytes < 0 -> ctx.getString(R.string.size_unknown)
+        bytes >= 1L shl 30 -> String.format("%.1f ГБ", bytes / 1073741824.0)
+        bytes >= 1L shl 20 -> String.format("%.0f МБ", bytes / 1048576.0)
+        bytes >= 1L shl 10 -> String.format("%.0f КБ", bytes / 1024.0)
+        else -> "$bytes Б"
     }
 }

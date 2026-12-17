@@ -11,6 +11,8 @@ data class GameEntry(
     val bundle: File?,
     val root: File
 ) {
+    var sizeBytes: Long = -1L
+
     val id: String get() = (bundle ?: launchFile ?: root).absolutePath
 
     val folder: File get() = bundle?.parentFile ?: launchFile?.parentFile?.parentFile?.parentFile ?: root

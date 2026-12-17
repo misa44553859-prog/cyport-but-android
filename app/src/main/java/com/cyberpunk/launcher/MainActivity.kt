@@ -43,6 +43,8 @@ class MainActivity : AppCompatActivity() {
 
         val grid = findViewById<RecyclerView>(R.id.games_grid)
         grid.layoutManager = LinearLayoutManager(this)
+        grid.layoutAnimation =
+            android.view.animation.AnimationUtils.loadLayoutAnimation(this, R.anim.grid_appear)
         adapter = GameAdapter(
             emptyList(),
             onOpen = { openDetails(it) },
@@ -89,6 +91,21 @@ class MainActivity : AppCompatActivity() {
         yellow.startAnimation(jitter)
     }
 
+    private fun renderChips() {
+        val gamesChip = findViewById<TextView>(R.id.chip_games)
+        val machlatorChip = findViewById<TextView>(R.id.chip_machlator)
+        val winlatorChip = findViewById<TextView>(R.id.chip_winlator)
+        gamesChip.text = getString(R.string.chip_games, games.size)
+        val machlator = EmulatorDetector.findMachlator(this)
+        machlatorChip.text = if (machlator != null) getString(R.string.chip_machlator_ok)
+        else getString(R.string.chip_machlator_no)
+        machlatorChip.setTextColor(getColor(if (machlator != null) R.color.neon_cyan else R.color.text_dim))
+        val winlator = GameLauncher.resolveWinlator(this, prefs)
+        winlatorChip.text = if (winlator != null) getString(R.string.chip_winlator_ok)
+        else getString(R.string.chip_winlator_no)
+        winlatorChip.setTextColor(getColor(if (winlator != null) R.color.neon_yellow else R.color.text_dim))
+    }
+
     private fun refresh() {
         if (StorageAccess.has(this)) {
             scan()
@@ -113,6 +130,8 @@ class MainActivity : AppCompatActivity() {
                     found.isEmpty() -> getString(R.string.status_game_missing)
                     else -> getString(R.string.status_games_found, found.size)
                 }
+                renderChips()
+                findViewById<RecyclerView>(R.id.games_grid).scheduleLayoutAnimation()
             }
         }
     }

@@ -14,6 +14,12 @@
     <string name="detail_size">Размер файлов игры: %1$s</string>
     <string name="badge_windows">WINDOWS · WINLATOR</string>
     <string name="badge_mac">MACOS · MACHLATOR</string>
+    <string name="size_unknown">размер неизвестен</string>
+    <string name="chip_machlator_ok">Machlator ✓</string>
+    <string name="chip_machlator_no">Machlator ✗</string>
+    <string name="chip_winlator_ok">Winlator ✓</string>
+    <string name="chip_winlator_no">Winlator ✗</string>
+    <string name="chip_games">Игр: %1$d</string>
     <string name="status_games_found">Найдено игр: %1$d</string>
     <string name="play">PLAY</string>
     <string name="settings">НАСТРОЙКИ</string>

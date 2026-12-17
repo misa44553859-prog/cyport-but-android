@@ -20,7 +20,15 @@ object GameFinder {
             if (!root.isDirectory) continue
             scan(root, 0, root, out)
         }
-        return out.values.toList()
+        val list = out.values.toList()
+        for (entry in list) {
+            entry.sizeBytes = try {
+                folderSize(entry.folder)
+            } catch (_: Exception) {
+                -1L
+            }
+        }
+        return list
     }
 
     private fun scan(dir: File, depth: Int, root: File, out: LinkedHashMap<String, GameEntry>) {
